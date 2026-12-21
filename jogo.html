@@ -1175,10 +1175,12 @@ function show(f) {
 }
 // uma batida em passos, uma coisa de cada vez: 1 tu, 2 os teus combos no retrato dele, 3 ele, 4 os combos dele no teu, 5 chamas, veneno e curas
 // com combo, arma, estado ou falha o véu escurece tudo menos o foco; sem nada disso é rápido e sem véu
+// LER: as pausas da batida a 1×; o Filipe achou 1.0 rápido demais para ler os efeitos
+const LER = 1.4;
 const CB = ['rx', 'state', 'weapon'];
 const FALHA = { nevoa: ['nevoa', 'Névoa: não dispara'], congelado: ['gelo', 'Congelado: não dispara'], cego: ['sombra', 'Cego: o golpe falha'] };
 async function animBeat(f, my) {
- const z = async ms => { await sleep(ms / speed); return my !== gen || skip; };
+ const z = async ms => { await sleep(ms * LER / speed); return my !== gen || skip; };
  const g = f.reg, S = g.saldo, d = f.dbl || 1, hp = { a: fx.hpA, b: fx.hpB };
  const V = f.ev.some(e => CB.includes(e.k) || e.k === 'miss' || e.k === 'skip'), F = (...els) => foco(...(V ? els : []));
  $('app').style.setProperty('--bt', (.3 / speed).toFixed(2) + 's');
@@ -1246,7 +1248,7 @@ async function play() {
   if (my !== gen) return;
   if (skip) continue;
   show(fr[i]);
-  await sleep(Math.max(150 / speed, (store.txt ? 2200 / speed : 0) - (performance.now() - t0))); // com o relato em texto dá tempo de ler
+  await sleep(Math.max(250 / speed, (store.txt ? 2200 / speed : 0) - (performance.now() - t0))); // com o relato em texto dá tempo de ler
  }
  if (my !== gen) return;
  store.pool.push(A.snap(run)); store.pool = store.pool.slice(-80); // o colar fica guardado para ser adversário (mesma ronda)
