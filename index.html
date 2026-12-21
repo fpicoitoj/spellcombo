@@ -123,7 +123,12 @@ button{font:inherit;color:inherit;cursor:pointer;padding:0}
 .big{position:absolute;transform:translate(-50%,var(--ty,-50%));display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;animation:bigin .3s cubic-bezier(.3,1.8,.5,1)}
 .big .eqn{font-size:24px;box-shadow:0 0 18px #000}
 .big.orbv{animation:none}.big.orbv .pip{width:34px;height:34px}.big.orbv .pip svg{width:36px;height:36px}
-.big.no{flex-direction:row;font-size:40px}.big.no .gl{width:44px;height:44px}.big.no .gl svg{width:28px;height:28px}
+.big.no{font:900 44px system-ui;color:#ff6b6b;text-shadow:0 0 6px #000,0 0 12px #000;z-index:6}
+@keyframes brilho{0%,100%{box-shadow:0 0 0 4px #cfe3ff,0 0 22px 8px #9cc4ffcc}50%{box-shadow:0 0 0 6px #fff,0 0 36px 16px #9cc4ff}}
+.brilho{border-radius:50%;animation:brilho 1s ease-in-out infinite;position:relative;z-index:4}
+.big.leg{flex-direction:row;gap:6px;padding:5px 12px 5px 6px;border-radius:999px;background:#1e120a;border:2px solid #9cc4ff;color:#fff3cf;font:700 17px/1.1 "Trebuchet MS",system-ui,sans-serif;white-space:nowrap;box-shadow:0 4px 14px #000a;z-index:5}
+.big.leg small{display:block;font-weight:400;font-size:12px;color:#cfe3ff}
+.big.leg .ic{width:30px;height:30px;border-radius:50%;background:#2c3d52;display:grid;place-items:center;flex:none}.big.leg .ic svg{width:22px;height:22px}
 .flash{width:140px;height:140px;border-radius:50%;background:radial-gradient(#fff,#fff8 30%,transparent 70%);animation:flash .5s ease-out forwards}
 @keyframes bigin{from{transform:translate(-50%,var(--ty,-50%)) scale(.3);opacity:0}}
 @keyframes flash{from{transform:translate(-50%,-50%) scale(.2);opacity:1}to{transform:translate(-50%,-50%) scale(1.2);opacity:0}}
@@ -750,11 +755,11 @@ if (typeof module === 'object' && module.exports) module.exports = API; else G.A
 </script>
 <script>
 'use strict';
-// Fantasmas e Marcas · som sintetizado com Web Audio, sem ficheiros. Global: SND (núcleo igual ao da Vitrais e da Jornada).
+// Fantasmas e Marcas · só efeitos sintetizados com Web Audio, sem ficheiros e sem música de fundo (o Filipe não gostou dela). Global: SND (núcleo igual ao da Vitrais e da Jornada).
 // O AudioContext nasce no primeiro toque (SND.wake). Sem AudioContext cada chamada não faz nada.
 const SND = (() => {
   const AC = globalThis.AudioContext || globalThis.webkitAudioContext, R = Math.random, doc = typeof document === 'object' ? document : null;
-  let ac = null, fxBus, musBus, noise, on = true, ends = [], live = false, next = 0, step = 0, timer = 0;
+  let ac = null, fxBus, noise, on = true, ends = [];
   const hidden = () => !!doc?.hidden;
   function wake() {
     if (!AC) return;
@@ -762,9 +767,9 @@ const SND = (() => {
       if (!ac) {
         const c = new AC(), comp = c.createDynamicsCompressor(), out = c.createGain();
         comp.threshold.value = -16; comp.ratio.value = 4; out.gain.value = .8; comp.connect(out); out.connect(c.destination);
-        fxBus = c.createGain(); fxBus.gain.value = .6; fxBus.connect(comp); musBus = c.createGain(); musBus.gain.value = 0; musBus.connect(comp);
+        fxBus = c.createGain(); fxBus.gain.value = .6; fxBus.connect(comp);
         noise = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = R() * 2 - 1;
-        ac = c; timer = setInterval(tick, 90);
+        ac = c;
       }
       if (ac.state === 'suspended' && !hidden()) ac.resume()?.catch?.(() => {});
     } catch (e) { /* sem áudio */ }
@@ -818,25 +823,6 @@ const SND = (() => {
     if (!ac || !on || ac.state !== 'running') return;
     const now = ac.currentTime; ends = ends.filter(t => t > now); if (ends.length >= 10) return; ends.push(now + .3);
     try { FX[name]?.(arg); } catch (e) { /* sem áudio */ }
-  }
-  // Música: valsa lenta de sessão espírita, em lá menor; a melodia dá a volta em 48 passos.
-  const S = .36, CH = [[45, 64, 69], [41, 65, 69], [43, 62, 67], [40, 64, 68]];
-  const LEAD = [76, 0, 0, 0, 77, 76, 72, 0, 0, 0, 0, 0, 74, 0, 0, 0, 76, 74, 71, 0, 0, 0, 68, 0,
-    69, 0, 72, 0, 76, 0, 81, 0, 79, 77, 76, 0, 74, 0, 72, 0, 71, 0, 68, 0, 0, 0, 0, 0];
-  function beat(t) {
-    const k = step % 6, c = CH[Math.floor(step / 6) % 4], m = LEAD[step % LEAD.length], bus = musBus;
-    if (k === 0) v({ type: 'triangle', f: midi(c[0] - 12), dur: S * 4, vol: .26, bus }, t);
-    if (k === 2 || k === 4) for (const n of c.slice(1)) v({ type: 'triangle', f: midi(n - 12), dur: S * 1.2, vol: .04, lp: 1400, bus }, t);
-    if (m) { v({ f: midi(m), dur: S * 3, vol: .08, atk: .05, bus }, t); v({ f: midi(m) * 1.006, dur: S * 3, vol: .04, atk: .08, bus }, t); }
-    next += S; step++;
-  }
-  function tick() {
-    const want = on && !hidden() && ac.state === 'running';
-    try {
-      if (want !== live) { live = want; const g = musBus.gain, n = ac.currentTime; g.cancelScheduledValues(n); g.setValueAtTime(g.value, n); g.linearRampToValueAtTime(want ? .35 : 0, n + (want ? 1.5 : .2)); if (want) next = n + .1; }
-      if (live && next < ac.currentTime - .1) next = ac.currentTime + .05;
-      while (live && next < ac.currentTime + .3) beat(next);
-    } catch (e) { live = false; }
   }
   return { wake, play, set(x) { on = !!x; if (x) wake(); }, get on() { return on; } };
 })();
@@ -1190,6 +1176,7 @@ function show(f) {
 // uma batida em passos, uma coisa de cada vez: 1 tu, 2 os teus combos no retrato dele, 3 ele, 4 os combos dele no teu, 5 chamas, veneno e curas
 // com combo, arma, estado ou falha o véu escurece tudo menos o foco; sem nada disso é rápido e sem véu
 const CB = ['rx', 'state', 'weapon'];
+const FALHA = { nevoa: ['nevoa', 'Névoa: não dispara'], congelado: ['gelo', 'Congelado: não dispara'], cego: ['sombra', 'Cego: o golpe falha'] };
 async function animBeat(f, my) {
  const z = async ms => { await sleep(ms / speed); return my !== gen || skip; };
  const g = f.reg, S = g.saldo, d = f.dbl || 1, hp = { a: fx.hpA, b: fx.hpB };
@@ -1209,8 +1196,14 @@ async function animBeat(f, my) {
   // passo 1 ou 3: a conta de x dispara, a marca voa para o trilho de y, a vida de y desce o golpe
   F(tape, who);
   if (r0) { r0.classList.toggle('off', !f.fired[x]); if (f.fired[x]) again(r0, x === 'a' ? 'hita' : 'hitb'); }
-  if (fail && r0) snd('miss');
-  if (fail && r0) big(glyph(fail.k === 'miss' ? 'sombra' : g[x].falha === 'congelado' ? 'gelo' : 'nevoa', 'on') + '<b class="no">✕</b>', r0, 'no');
+  // falha: a conta brilha com um ✕ e uma etiqueta curta diz porquê, do lado da mesa (não tapa o nome)
+  // espera a fita acabar de deslizar (--bt) para a etiqueta ficar por cima da conta certa
+  if (fail && r0) setTimeout(() => {
+   if (my !== gen || skip) return;
+   const why = FALHA[g[x].falha] || FALHA.cego, p = pos(r0, 1);
+   snd('miss'); r0.classList.add('brilho'); big('<b class="no">✕</b>', r0, 'no');
+   $('fl').insertAdjacentHTML('beforeend', `<div class="big leg ${x}" style="left:${p.x}px;top:${x === 'b' ? p.y + r0.offsetHeight + 8 : p.y - 8}px;--ty:${x === 'b' ? '0' : '-100%'}"><span class="ic">${glyph(why[0], 'on')}</span><span>${esc(g[x].nm || 'Conta')} falhou!<small>${why[1]}</small></span></div>`);
+  }, (f.beat > 0 ? 320 : 0) / speed);
   const m = g[x].fez.marca, trk = $('sts' + y).querySelector('.trk');
   if (m && r0 && trk && !f.ev.some(e => e.k === 'guard' && e.w === y)) {
    const a = pos(r0), b = pos(trk.querySelector('.pip:not(.f)') || trk), o = big(orb(m), r0, 'orbv'); snd('mark', m);
